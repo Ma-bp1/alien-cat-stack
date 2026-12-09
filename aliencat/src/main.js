@@ -1,6 +1,7 @@
 import kaplay from "kaplay";
 
 const k = kaplay({
+    debugKey: 'w',
     width: 180,
     height: 320,
     scale: 2,
@@ -18,25 +19,51 @@ const background = add([
 ])
 
 const playButton = add([
-    k.rect(40, 20),
+    k.rect(40, 20, {radius: 5}),
+    outline(1, Color.fromHex('#bd8e38')),
+    area(),
+])
+
+const playButtonText = playButton.add([
+    text("Play", {
+        size: 10,
+    }),
+    color('#43a1cc')
 ])
 
 const cat = add([
     sprite("catHead"),
     pos(36, 90),
-    "shape",
+    area(),
+    
 ]);
 
 const catBody1 = cat.add([
     sprite("catBody"),
     pos(32, 0),
-    "shape",
+    area(),
+    
 ])
 
 const catBody2 = cat.add([
     sprite("catBum"),
     pos(64, 0),
-    "shape",
+    area(),
 ])
 
+playButton.onClick(()=>{
+    playButton.trigger('startGame')
+})
+
+playButton.on("startGame", ()=>{
+    onKeyPress("space", () => {
+        loop(1, () => {
+            cat.move((0, 260), 100)
+        })
+    })
+
+    loop(1, () => {
+        cat.move(1200, 0)
+    }) 
+})
 
