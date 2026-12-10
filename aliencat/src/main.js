@@ -266,9 +266,6 @@ scene("menu", () => {
     ])
 
     playButton.onClick(()=>{
-        /* isGameRunning = true
-        go("game", {}) */
-
         go("cutscene1", {})
     })
 
@@ -291,6 +288,27 @@ scene("menu", () => {
     })
 })
 
+var cutsceneText = [
+    "When granny goes to sleep...",
+    "The little cats unite to get the treat...",
+    "'Lets make a tower to get the treat!'"
+]
+
+function typewriter () {
+    cutsceneText.letterCount = 0
+    const length = cutsceneText.formattedText().renderedText.length
+
+    const writing = loop(0.05, ()=> {
+        cutsceneText.letterCount = Math.min(
+            cutsceneText.letterCount + 1,
+            length
+        )
+        if (cutsceneText.letterCount == length) {
+            writing.cancel()
+        }
+    })
+}
+
 scene("cutscene1", () => {
     cutsceneLoaded = true
 
@@ -299,73 +317,80 @@ scene("cutscene1", () => {
         color('#411e70')
     ])
 
-    const cutscene1 = add([
+    const cutscene = add([
         k.rect(180, 180),
         pos(center()),
         anchor('center'),
         color('#b16fdd')
     ])
 
-    const cutsceneText1 = add([
-        text('When granny goes to sleep...', {
+    const text = add([
+        text(cutsceneText[0], {
             size: 8
         }),
-        anchor('center'),
-        pos(width() - 100, height() - 40)
+        pos(10, 280), 
+        {
+            letterCount: 0
+        }
     ])
 
-    onKeyPress((key) => {
-        go(cutscene2)
+    onload(() => {
+        typewriter()
     })
+
+    onKeyPress((key) => {
+        go('cutscene2', {})
+    })
+
+    onClick(() => go('cutscene2'))
     
 })
 
 scene("cutscene2", () => {
-    cutsceneLoaded = true
 
     const background = add([
         rect(180, 320),
         color('#411e70')
     ])
 
-    const cutscene1 = add([
+    const cutscene = add([
         k.rect(180, 180),
         pos(center()),
         anchor('center'),
         color('#b16fdd')
     ])
 
-    const cutsceneText1 = add([
-        text('When granny goes to sleep...', {
+    const text = add([
+        text(cutsceneText[1], {
             size: 8
         }),
-        anchor('center'),
-        pos(width() - 100, height() - 40)
+        pos(10, 280)
     ])
 
     onKeyPress((key) => {
-        go(cutscene2)
+        go('cutscene3', {})
     })
+
+    onClick(() => go('cutscene3'))
     
 })
 
 scene("cutscene3", () => {
-    cutsceneLoaded = true
 
     const background = add([
         rect(180, 320),
         color('#411e70')
     ])
 
-    const cutscene1 = add([
+    const cutscene = add([
         k.rect(180, 180),
         pos(center()),
         anchor('center'),
         color('#b16fdd')
     ])
 
-    const cutsceneText1 = add([
-        text('When granny goes to sleep...', {
+    const text = add([
+        text(cutsceneText[2], {
             size: 8
         }),
         anchor('center'),
@@ -373,7 +398,13 @@ scene("cutscene3", () => {
     ])
 
     onKeyPress((key) => {
-        go(cutscene2)
+        isGameRunning = true
+        go("game", {})
+    })
+
+    onClick(() => {
+        isGameRunning = true
+        go('game')
     })
     
 })
