@@ -10,7 +10,7 @@ const k = kaplay({
 setLayers(["background", "game", "ui"], "game")
 
 k.loadRoot("./"); // A good idea for Itch.io publishing later
-k.loadSprite("background", "background/background.png")
+k.loadSprite("background", "images/background.png")
 k.loadSprite("catHead", "sprites/catHead.png");
 k.loadSprite("catBody", "sprites/catBody.png");
 k.loadSprite("catBum", "sprites/catBum.png");
