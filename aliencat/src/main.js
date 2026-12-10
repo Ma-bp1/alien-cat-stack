@@ -7,8 +7,10 @@ const k = kaplay({
     scale: 2,
 });
 
+setLayers(["background", "game", "ui"], "game")
+
 k.loadRoot("./"); // A good idea for Itch.io publishing later
-k.loadSprite("background", "background/background.png" )
+k.loadSprite("background", "background/background.png")
 k.loadSprite("catHead", "sprites/catHead.png");
 k.loadSprite("catBody", "sprites/catBody.png");
 k.loadSprite("catBum", "sprites/catBum.png");
@@ -16,144 +18,258 @@ k.loadSprite("catBum", "sprites/catBum.png");
 var isGameRunning = false
 var catPosition = (24, 90)
 var catSize = (128, 24)
-var isOnBorder = false
+
+//mudei para verificar se o gato está se movendo para a direita ou esquerda, e usar o valor no calculo diretamente
+var movementDirection = 1
+
+var catWidth = 128
+var spriteScale = 0.75
+var visualWidth = catWidth * spriteScale
+
+var visualOffset = (catWidth - visualWidth) / 2
+
 var speed = 50
 var level = 1
 var earlierBlock = []
 var placingBlock = false
 var gameOver = false
+var segmentSize = 15
 
-function placeBlock() {
-    
-    if (level == 1){
-        earlierBlock = [cat.pos.x, 128, 24]
-        const block = add([
-        k.rect(128, 24),
-        pos(cat.pos.x, height() - 24 * level),
-        area(),
-        color('#b4b0b2')
-        ]);
+
+
+const blockHeight = 24
+const minWidth = 24
+const errorMargin = 1
+
+
+// para mudar o gato, é aqui que faz, e muda os blocos tbm
+
+function drawCat(obj, length, from = 0, to = length) 
+{
+    const parts = []
+    for (let x = 32; x< length; x += segmentSize) 
+    {
+        parts.push({name : "catBody", x, size : segmentSize, shown: Math.min(segmentSize, length - 32 - x)})
+    }
+    parts.push({name : "catHead", x: 0, size : 32, shown: 32})
+    parts.push({name : "catBum", x: length - 32, size : 32, shown: 32})
+    for (const part of parts) 
+    {
+        const start = Math.max(from, part.x)
+        const end = Math.min(to, part.x + part.shown)
+        if (end <= start) continue
         
-        level++
-        cat.pos.y = (height() - 24 * level) - 3
-        return
-    }
-
-    var errorMargin = 1
-    var blockSize = 128
-    var calcx = Math.max(cat.pos.x, earlierBlock[0])
-    var calcEnd = Math.min((cat.pos.x + cat.width), earlierBlock[0] + earlierBlock[1])
-
-    blockSize = calcEnd - calcx
-    var bonus = errorMargin <= Math.abs(earlierBlock[1] - blockSize)
-
-    if (bonus) {
+            obj.add([
+                pos(start - from, 0),
+                sprite(part.name, 
+                    {
+                        quad: k.quad((start - part.x) / part.size, 0, (end - start) / part.size, 1)
+                    })
+                ])
         
     }
-
-    earlierBlock = [
-        calcx, blockSize, 24 * level
-    ]
-
-    if (blockSize < 24) {
-        gameOver = true
-        isGameRunning = false
-    }
-
-    const block = add([
-        k.rect(blockSize, 24),
-        pos(calcx, height() - 24 * level),
-        area(),
-        color('#b4b0b2')
-    ]);
-     
-    level++
-
-    cat.width = blockSize
-
-    cat.pos.y = (height() - 24 * level) - 3
-
-
-    if (level % 5 == 0) {
-        speed = speed * 1.1
-    }
-
-    bonus = false 
 }
 
-const background = add([
-    sprite("background"),
-    pos(0, 0)
-])
+function buildCat(obj, w) {
+    [...obj.children].forEach((limb) => k.destroy(limb))
+    const blockLength = Math.max(w / spriteScale, 64)
+    drawCat(obj, blockLength)
+    cat.scale = k.vec2(w / blockLength, spriteScale)
+}
 
-const playButton = add([
-    k.rect(40, 20, {radius: 5}),
-    outline(1, Color.fromHex('#bd8e38')),
-    area(),
-])
+//I'm sorry, little one
+function sliceCat(x, y, catWidth, offset, sliceWidth)
+{
+    const length = Math.max(catWidth / spriteScale, 64)
+    const scaleX = catWidth / length
+    const piece = add([
+        pos(x + offset, y),
+        scale(scaleX, spriteScale)
+    ])
+    drawCat(piece, length, offset / scaleX, (offset + sliceWidth) / scaleX)
+    return piece
+}
 
-const playButtonText = playButton.add([
-    text("Play", {
-        size: 10,
-    }),
-    color('#43a1cc')
-])
+function fall(obj) 
+{
+    obj.use(k.move(k.DOWN, 200))
+    obj.use(k.offscreen({destroy: true}))
+}
 
-const cat = add([
-    rect(128, 24),
-    pos(24, height() - 24),
-    area(),
-    color('#b4b0b2')
-]);
+function placeBlock() {
+    const y = height() - blockHeight * level
+    let x = cat.pos.x
+    let width = visualWidth
+    let offset = 0
+    if (level > 1) {
+        const previousBlock = earlierBlock
 
-/* const catBody1 = cat.add([
-    rect(32, 32),
-    pos(32, 0),
-    area(),
-    
-])
-
-const catBody2 = cat.add([
-    rect(32, 32),
-    pos(64, 0),
-    area(),
-]) */
-
-playButton.onClick(()=>{
-    isGameRunning = true
-})
-
-playButton.on("startGame", ()=>{
-    
-})
-
-onKeyPress("space", () => {
-    if (!isGameRunning) return
-    placingBlock = true
-    placeBlock()
-})
-
-onUpdate(() => {
-    if (isGameRunning) 
-    {   
-        if(!placingBlock)
-        {
-            if (cat.pos.x + cat.width >= width()) {isOnBorder = true}
-            if (!isOnBorder) 
-            {
-                cat.move(speed, 0)
-                
+        if (Math.abs(x - previousBlock.x) <= errorMargin) {
+            x = previousBlock.x
+        }
+        else {
+            const left = Math.max(x, previousBlock.x)
+            const right = Math.min(x + width, previousBlock.x + previousBlock.width)
+            const overlap = right - left
+            if (overlap <= minWidth) {
+                fall(sliceCat(x,y,width, 0, width))
+                gameOver = true
+                cat.hidden = true
+                gameOver = true
+                isGameRunning = false
+                return
             }
-            else if (isOnBorder){
-                if (cat.pos.x <= 0) {isOnBorder = false}
-                else {
-                    cat.move(-speed, 0)
-                }
+            if (x < left) {
+                fall(sliceCat(x, y, width, 0, left - x))
             }
-        }  
-        placingBlock = false
+            if (x + width > right) {
+                fall(sliceCat(x,y,width, right - x, x + width - right))
+            }
+            offset = left - x
+            x = left
+            width = overlap
+        }
     }
+    sliceCat(x - offset, y, visualWidth, offset, width)
+    earlierBlock = { x, width : width }
+    visualWidth = width
+    buildCat(cat, width)
+    level++
+    cat.pos.y = height() - blockHeight * level - 3
+    if (level % 5 === 0)
+    {
+        speed *= 1.1
+    }
+}
+let cat
+
+scene("game", () => {
+    isGameRunning = true
+    movementDirection = 1
+    visualWidth = catWidth * spriteScale
+    speed = 50
+    level = 1
+    earlierBlock = []
+
+    add([sprite("background"), layer("background"), pos(0, 0)])
+
+    cat = add([pos(24, height() - 24), scale(spriteScale), anchor('topleft')])
+    buildCat(cat, visualWidth)
+
+    onKeyPress("space", () => {
+        if (isGameRunning) placeBlock()
+    })
+
+    onUpdate(() => {
+        if (!isGameRunning) return
+        cat.pos.x += speed * movementDirection * dt()
+        if (cat.pos.x + visualWidth >= width()) {
+            cat.pos.x = width() - visualWidth
+            movementDirection = -1
+        }
+        if (cat.pos.x <= 0) {
+            cat.pos.x = 0
+            movementDirection = 1
+        }
+    })
+})
+scene("menu", () => {
+
+    var outlineColor = Color.fromHex('#ffffff')
+    var buttonColor = '#b16fdd'
+
+    const background = add([
+        k.rect(180, 320),
+        color('#411e70'),
+        layer('background'),
+        pos(0, 0)
+    ])
+
+    const playButton = add([
+        k.rect(40, 20, {radius: 5}),
+        outline(1, outlineColor),
+        anchor('center'),
+        color(buttonColor),
+        pos(),
+        area(),
+    ])
+
+    playButton.pos = center()
+
+    const playButtonText = add([
+        text("Play", {
+            size: 10,
+        }),
+        pos(playButton.pos),
+        anchor('center'),
+        color('#ffffff')
+    ])
+
+    const settingsButton = add([
+        k.rect(60, 20, {radius: 5}),
+        outline(1, outlineColor),
+        anchor('center'),
+        color('#b16fdd'),
+        pos(),
+        area(),
+    ])
+
+    settingsButton.pos = vec2(width() - 40, height() - 20)
+
+    const settingsButtonText = add([
+        text("Settings", {
+            size: 10,
+        }),
+        pos(settingsButton.pos),
+        anchor('center'),
+        color('#ffffff')
+    ])
+
+    playButton.onClick(()=>{
+        go("cutscene", 0)
+    })
+
+    settingsButton.onClick(() => {
+        const settingsCard = add([
+            k.rect(150, 200, {radius: 5}),
+            outline(1, outlineColor),
+            anchor('center'),
+            color(buttonColor),
+            pos(center()),
+            opacity(1),
+            area(),
+        ])
+
+        settingsCard.fadeIn(0.2)
+
+        settingsCard.onClick(() => {
+            destroy(settingsCard)
+        })
+    })
+})
+const cutsceneText = [
+    "When granny goes to sleep...",
+    "The little cats unite to get the treat...",
+    "'Lets make a tower to get the treat!'"
+]
+
+scene("cutscene", (index) => {
+    add([k.rect(180, 320), color('#411e70')])
+    add([k.rect(180, 180), pos(center()), anchor('center'), color('#b16fdd')])
+    const line = add([text("", { size: 8, width: width() - 20 }), pos(10, 280)])
+
+    let count = 0
+    loop(0.05, () => {
+        count++
+        line.text = cutsceneText[index].slice(0, count)
+    })
+
+    function next() {
+        if (index + 1 < cutsceneText.length) go("cutscene", index + 1)
+        else go("game")
+    }
+    onKeyPress(next)
+    onClick(next)
 })
 
-
-
+go("menu")
