@@ -38,7 +38,7 @@ var segmentSize = 15
 
 
 const blockHeight = 24
-const minWidth = 24
+const minWidth = 64 * spriteScale
 const errorMargin = 1
 
 
@@ -72,21 +72,17 @@ function drawCat(obj, length, from = 0, to = length)
 
 function buildCat(obj, w) {
     [...obj.children].forEach((limb) => k.destroy(limb))
-    const blockLength = Math.max(w / spriteScale, 64)
-    drawCat(obj, blockLength)
-    cat.scale = k.vec2(w / blockLength, spriteScale)
+    drawCat(obj, w / spriteScale)
 }
 
 //I'm sorry, little one
 function sliceCat(x, y, catWidth, offset, sliceWidth)
 {
-    const length = Math.max(catWidth / spriteScale, 64)
-    const scaleX = catWidth / length
     const piece = add([
         pos(x + offset, y),
-        scale(scaleX, spriteScale)
+        scale(spriteScale)
     ])
-    drawCat(piece, length, offset / scaleX, (offset + sliceWidth) / scaleX)
+    drawCat(piece, catWidth / spriteScale, offset / spriteScale, (offset + sliceWidth) / spriteScale)
     return piece
 }
 
@@ -111,7 +107,7 @@ function placeBlock() {
             const left = Math.max(x, previousBlock.x)
             const right = Math.min(x + width, previousBlock.x + previousBlock.width)
             const overlap = right - left
-            if (overlap <= minWidth) {
+            if (overlap < minWidth) {
                 fall(sliceCat(x,y,width, 0, width))
                 gameOver = true
                 cat.hidden = true
@@ -151,8 +147,13 @@ scene("game", () => {
     level = 1
     earlierBlock = []
 
-    add([sprite("background"), layer("background"), pos(0, 0)])
+    add([sprite("background"), layer("background"), pos(0, 0), fixed()])
 
+    setCamPos(center())
+    onUpdate(() => {
+        const targetY = Math.min(height() / 2, cat.pos.y + 12)
+        setCamPos(width() / 2, lerp(getCamPos().y, targetY,0.1))
+    })
     cat = add([pos(24, height() - 24), scale(spriteScale), anchor('topleft')])
     buildCat(cat, visualWidth)
 
