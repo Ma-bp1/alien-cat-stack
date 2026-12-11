@@ -5,6 +5,9 @@ const k = kaplay({
     width: 180,
     height: 320,
     scale: 2,
+    letterbox: true,
+    // isso pode ajudar para as partes fora do jogo:
+    // background:
 });
 
 setLayers(["background", "game", "ui"], "game")
