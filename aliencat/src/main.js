@@ -28,6 +28,9 @@ var canCucumberFall = false
 var chanceOfCucumber = undefined
 var cucumberSpeed = 3
 var cutsceneLoaded = false
+const maxHealth = 6
+var health = 6
+var warningActive = false
 
 //mudei para verificar se o gato está se movendo para a direita ou esquerda, e usar o valor no calculo diretamente
 var movementDirection = 1
@@ -84,8 +87,7 @@ function buildCat(obj, w) {
 
 //I'm sorry, little one 
 //xD
-function sliceCat(x, y, catWidth, offset, sliceWidth)
-{
+function sliceCat(x, y, catWidth, offset, sliceWidth) {
     const piece = add([
         pos(x + offset, y),
         scale(spriteScale)
@@ -155,6 +157,15 @@ function placeBlock() {
         }
     }
     const placed = sliceCat(x - offset, y, visualWidth, offset, width)
+    add([
+        rect(width, blockHeight),
+        pos(x, y),
+        anchor("topleft"),
+        area(),
+        color('#ffffff'),
+        opacity(0),
+        "tower"
+    ])
     squash(placed, width)
     earlierBlock = { x, width: width }
     visualWidth = width
@@ -170,12 +181,56 @@ function placeBlock() {
 let cat
 
 scene("game", () => {
+    health = maxHealth
+    canCucumberFall = false
+    runTime = 0
     isGameRunning = true
     movementDirection = 1
     visualWidth = catWidth * spriteScale
     speed = 50
     level = 1
     earlierBlock = []
+    let healthIndicators = []
+
+    const heartCount = maxHealth / 2
+
+    function drawHealth() {
+        healthIndicators.forEach((icon) => destroy(icon))
+        healthIndicators = []
+
+        for (let i = 0; i < heartCount; i++) {
+            const points = Math.max(0, Math.min(2, health - i * 2))
+
+            const slot = add([
+                k.rect(14, 14, { radius: 2 }),
+                color('#ff0000'),
+                pos(6 + i * 18, 22),
+                fixed(),
+                layer('ui')
+            ])
+            healthIndicators.push(slot)
+
+            if(points > 0)
+            {
+                healthIndicators.push(add([
+                    k.rect(14 * points / 2, 14, {radius: 2}),
+                    color("#ff4d6d"),
+                    pos(6 + i * 18, 22),
+                    fixed(),
+                    layer('ui')
+                ]))
+            }
+        }
+    }
+
+    function dealDamage(ammount = 1) {
+        if (!isGameRunning) return
+        health = Math.max(0, health - ammount)
+        drawHealth()
+        if (health === 0) endCard('Game Over', `The tower was demolished\nyou stacked cats all the\nway to ${((level - 1) * 0.25).toFixed(2)} meters`)
+    }
+
+    drawHealth()
 
     const gameBackground = add([
         sprite("background"),
@@ -229,7 +284,24 @@ scene("game", () => {
         canCucumberFall = true
         isFleeing = true
         treatY -= meters * pixelsPerMeter
-        tween(treat.pos.y, treatY, 1, (y) => treat.pos.y = y, easings.easeOutBack).onEnd(() => wait(0.6, () => isFleeing = false))
+        tween(treat.pos.y, treatY, 1, (y) => treat.pos.y = y, easings.easeOutBack).onEnd(() => wait(0.6, () => {
+            isFleeing = false
+            if (!eventCalled) {
+                warningActive = true
+                const cucumberEventAnnouncement = add([
+                    k.rect(200, 100),
+                    fixed(),
+                    anchor('center'),
+                    pos(width() / 2, height() / 2)
+                ])
+                eventCalled = true
+                wait(2, () => {
+                    destroy(cucumberEventAnnouncement)
+                    warningActive = false
+                })
+            }
+        }))
+
     }
 
     function checkTreat() {
@@ -244,54 +316,64 @@ scene("game", () => {
     }
     onUpdate(() => {
         distText.text = `Distance: ${metersTo(treat.pos.y).toFixed(2)}m`
-    })    
-
+    })
+    let cucumberTimer = 0
     onUpdate(() => {
-        runTime += 1
-     
-        if (canCucumberFall) {
+        if (!canCucumberFall) return
+        cucumberTimer += dt()
+        runTime += dt()
+
+        if (cucumberTimer >= 1) {
+            cucumberTimer -= 1
             chanceOfCucumber = rand(100)
-            console.log(chanceOfCucumber)
+
+        }
+
+        if (chanceOfCucumber < 10 && runTime >= 10) {
+            makeCucumberFall()
+            console.log('test')
+            runTime = 0
         }
     })
+    let eventCalled = false
 
-    //todo melhorar a chance, acho q n está funcionando
-    if (chanceOfCucumber ) {
+    function makeCucumberFall() {
         cucumberEvent = true
-        if (cucumberEvent) {
 
-            //todo
-            //adicionar uma animação de popping up (aumenta e dps volta ao normal)
-            const cucumberEventAnnouncement = add([
-                k.rect(200, 100),
-                pos(0, 0)
-            ])
+        const spawn = vec2(rand(width()),getCamPos().y - height() / 2 - 30)
 
-            wait(2, ()=> {
-                destroy(cucumberEventAnnouncement)
-            })
-            
-            
-            loop(cucumberSpeed, ()=> {
-                const cucumber = add([
-                    k.rect(24, 24),
-                    pos(rand(180), 0),
-                    area(),
-                    anchor('center')
-                ])
+        const target = vec2(width() / 2, height())
 
-                fall(cucumber)
+        const direction = target.sub(spawn).unit()
 
-                debug.log('added cucumber')   
-                debug.log(cucumber.pos)
+        const angle = Math.atan2(-direction.x, direction.y) * 180 / Math.PI
+        
+        const cucumber = add([
+            k.rect(24, 24),
+            pos(spawn),
+            rotate(angle),
+            area(),
+            anchor('center')
+        ])
+        cucumber.use(k.move(direction, 100))
 
-                cucumber.onClick(() => destroy(cucumber))
-            }, rand(5, 20))
-        }     
+        cucumber.onCollide("tower", (tower) => {
+            dealDamage(1)
+            destroy(cucumber)
+        })
+
+        cucumber.onClick(() => destroy(cucumber))
+
+        cucumber.onUpdate(() => {
+            if (warningActive) return
+            if (cucumber.pos.y > height() + 30) {
+                destroy(cucumber)
+            }
+        })
+
     }
 
-    function endCard(title, message)
-    {
+    function endCard(title, message) {
         isGameRunning = false
         const card = add([
             k.rect(150, 160, { radius: 5 }),
@@ -302,22 +384,21 @@ scene("game", () => {
             fixed(),
             layer('ui'),
         ])
-        card.add([text(title, {size: 16}), anchor('center'), pos (0, -50)])
-        card.add([text(message, {size: 8}), anchor('center'), pos (0, -20)])
+        card.add([text(title, { size: 16 }), anchor('center'), pos(0, -50)])
+        card.add([text(message, { size: 8 }), anchor('center'), pos(0, -20)])
 
-        function cardButton(label, y, action)
-        {
+        function cardButton(label, y, action) {
             const b = card.add([
-                k.rect(70, 20, {radius:5}),
+                k.rect(70, 20, { radius: 5 }),
                 outline(1, Color.fromHex('#ffffff')),
                 anchor('center'),
                 color('#b16fdd'),
                 anchor('center'),
-                pos(0, y), 
+                pos(0, y),
                 area(),
                 fixed(),
             ])
-            b.add([text(label, {size:10}), anchor('center'), pos(0,0), fixed()])
+            b.add([text(label, { size: 10 }), anchor('center'), pos(0, 0), fixed()])
             b.onClick(action)
         }
         cardButton("Play Again", 15, () => go('game'))
@@ -325,10 +406,10 @@ scene("game", () => {
     }
 
     onKeyPress("space", () => {
-        if (!isGameRunning || isFleeing) return
-            if (placeBlock()) checkTreat()
-            else endCard('Game Over', `The cat got too small =(\nyou stacked cats all the\nway to ${((level - 1) * 0.25).toFixed(2)} meters` )
-        
+        if (!isGameRunning || isFleeing || warningActive) return
+        if (placeBlock()) checkTreat()
+        else endCard('Game Over', `The cat got too small =(\nyou stacked cats all the\nway to ${((level - 1) * 0.25).toFixed(2)} meters`)
+
         if (cat.pos.y + 12 < height() / 2) gameBackground.pos.y = gameBackground.pos.y + 12
 
     })
@@ -426,22 +507,18 @@ scene("menu", () => {
 const cutsceneText = [
     ["When granny goes to sleep...", 'cutscene1'],
     ["The little cats unite to get the treat...", 'cutscene2'],
-    ["'Lets make a tower to get to the treat!'", 'cutscene3' ],
+    ["'Lets make a tower to get to the treat!'", 'cutscene2'],
 ]
 
 function startWriting(dialog, txt) {
     txt.letterCount = 0;
     txt.text = dialog;
-    const passos = dialog.length;
 
     const writing = loop(0.05, () => {
-        const passo = txt.letterCount + 1
-        if (passo > passos) {
+        txt.letterCount++
+        if (txt.letterCount >= dialog.length) {
             writing.cancel();
-            return
         }
-
-        txt.letterCount = passo
     });
 }
 
@@ -460,7 +537,7 @@ cutsceneText.forEach((dialog, index) => {
         }
 
         add([k.rect(180, 320), color('#411e70')])
-        add([sprite('cutscene1'), pos(center()), anchor('center'), color('#b16fdd')])
+        add([sprite(dialog[1]), pos(center()), anchor('center'), color('#b16fdd')])
 
         const cutsceneText1 = add([
             text("", {
@@ -469,8 +546,8 @@ cutsceneText.forEach((dialog, index) => {
                 align: 'center',
                 transform: (idx, ch) => {
                     return {
-                        opacity: idx < cutsceneText1.letterCount ? 1 : 0,
-                    };
+                        opacity: idx < cutsceneText1.letterCount ? 1 : 0
+                    }
                 }
             }),
             pos(10, 280),
@@ -479,7 +556,7 @@ cutsceneText.forEach((dialog, index) => {
             }
         ])
 
-        startWriting(dialog, cutsceneText1)
+        startWriting(dialog[0], cutsceneText1)
 
         if (cutsceneText.length - 1 != index) {
             onKeyPress(() => nextScene(index))
