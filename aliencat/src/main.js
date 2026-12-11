@@ -79,7 +79,8 @@ function buildCat(obj, w) {
     drawCat(obj, w / spriteScale)
 }
 
-//I'm sorry, little one
+//I'm sorry, little one 
+//xD
 function sliceCat(x, y, catWidth, offset, sliceWidth)
 {
     const piece = add([
@@ -198,25 +199,97 @@ scene("game", () => {
         if (isGameRunning) {
             const sucess = placeBlock()
             if (sucess === false) {
-                add([
-                    k.rect(150, 200, {radius: 5}),
-                    outline(1, Color.fromHex('#731580')),
+                const gameOverFlavorText = [
+                    "Cat got too small :(",
+                    "Your entire tower's gone :("
+                ]
+
+                const gameOverCard = add([
+                    k.rect(150, 160, {radius: 5}),
+                    outline(1, Color.fromHex('#ffffff')),
                     anchor('center'),
-                    color('#dd62b4'),
-                    pos(center()),
+                    color('#783aa1'),
+                    pos(width() - 90, -160 + height()),
+                    fixed(),
                     opacity(1),
                     area(),
                 ])
+
+                const gameOverCardTitle = add([
+                    text('GAME OVER', {
+                        size: 16,
+                        textAlign: 'center'
+                    }),
+                    pos(width() - 90, -210 + height()),
+                    anchor('center')
+                ])
+                
+                const gameOverCardText = add([
+                    text(gameOverFlavorText[0], {
+                        size: 8,
+                        textAlign: 'center'
+                    }),
+                    pos(width() - 90, -180 + height()),
+                    anchor('center')
+                ])
+                
+                const playAgainButton = gameOverCard.add([
+                    k.rect(70, 20, {radius: 5}),
+                    outline(1, Color.fromHex('#ffffff')),
+                    anchor('center'),
+                    color('#b16fdd'),
+                    pos(0, 10),
+                    area(),
+                ])
+                
+                const playAgainButtonText = playAgainButton.add([
+                    text("Play Again", {
+                        size: 10,
+                        textAlign: 'center'
+                    }),
+                    pos(0, 0),
+                    anchor('center')
+                ])
+
+                const goToMenu = gameOverCard.add([
+                    k.rect(70, 20, {radius: 5}),
+                    outline(1, Color.fromHex('#ffffff')),
+                    anchor('center'),
+                    color('#b16fdd'),
+                    pos(0, 40),
+                    area(),
+                ])
+                
+                const goToMenuText = goToMenu.add([
+                    text("Go to Menu", {
+                        size: 10,
+                        textAlign: 'center'
+                    }),
+                    pos(0, 0),
+                    anchor('center')
+                ])
+
+                playAgainButton.onClick(() => {
+                    //destroy(allcats)
+
+                    //isGameRunning = true
+                })
+
+                goToMenu.onClick(() => {
+                    go('menu')
+                })
+            }
+
+            if (cat.pos.y + 12 < height()/2) {
+                gameBackground.pos.y = gameBackground.pos.y + 12
+                if (-gameBackground.pos.y <= 1123 - height()/2) {
+                        // TO-DO
+                        // Colocar aqui o evento do petisco, talvez criar uma variavel global, sla
+                } 
             }
         }
-        if (cat.pos.y + 12 < height()/2) {
-           gameBackground.pos.y = gameBackground.pos.y + 12
-           if (-gameBackground.pos.y <= 1135 - 12 - height()/2) {
-                console.log(gameBackground.pos.y)
-                // TO-DO
-                // Colocar o proximo nivel depois do peixe /variavel global sla
-           } 
-        } 
+        
+        
     })
 
     onUpdate(() => {
