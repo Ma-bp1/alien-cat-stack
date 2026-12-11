@@ -4,7 +4,7 @@ const k = kaplay({
     debugKey: 'w',
     width: 180,
     height: 320,
-    scale: 2,
+    scale: 4,
     letterbox: true,
     // isso pode ajudar para as partes fora do jogo:
     // background:
