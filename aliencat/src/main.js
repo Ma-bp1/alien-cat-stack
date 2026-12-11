@@ -14,10 +14,12 @@ const k = kaplay({
 setLayers(["background", "game", "ui"], "game")
 
 k.loadRoot("./"); // A good idea for Itch.io publishing later
-k.loadSprite('backgroundPrototype', "images/backgroundPrototype.png")
+k.loadSprite('background', "images/background.png")
 k.loadSprite("catHead", "sprites/catHead.png");
 k.loadSprite("catBody", "sprites/catBody.png");
 k.loadSprite("catBum", "sprites/catBum.png");
+k.loadSprite('cutscene1', 'images/cutscene1.png')
+k.loadSprite('cutscene2', 'images/cutscene2.png')
 
 var isGameRunning = false
 var runTime = 0
@@ -176,7 +178,7 @@ scene("game", () => {
     earlierBlock = []
 
     const gameBackground = add([
-        sprite("backgroundPrototype"),
+        sprite("background"),
         layer("background"),
         pos(0, -1400 + height()),
         fixed()
@@ -248,13 +250,13 @@ scene("game", () => {
         runTime += 1
      
         if (canCucumberFall) {
-            chanceOfCucumber = rand(10)
+            chanceOfCucumber = rand(100)
             console.log(chanceOfCucumber)
         }
     })
 
     //todo melhorar a chance, acho q n está funcionando
-    if (chanceOfCucumber % 2 === 0) {
+    if (chanceOfCucumber ) {
         cucumberEvent = true
         if (cucumberEvent) {
 
@@ -401,7 +403,6 @@ scene("menu", () => {
 
     playButton.onClick(() => {
         go('cutscene0')
-        //go("cutscene", 0)
     })
 
     settingsButton.onClick(() => {
@@ -423,9 +424,9 @@ scene("menu", () => {
     })
 })
 const cutsceneText = [
-    "When granny goes to sleep...",
-    "The little cats unite to get the treat...",
-    "'Lets make a tower to get to the treat!'",
+    ["When granny goes to sleep...", 'cutscene1'],
+    ["The little cats unite to get the treat...", 'cutscene2'],
+    ["'Lets make a tower to get to the treat!'", 'cutscene3' ],
 ]
 
 function startWriting(dialog, txt) {
@@ -459,7 +460,7 @@ cutsceneText.forEach((dialog, index) => {
         }
 
         add([k.rect(180, 320), color('#411e70')])
-        add([k.rect(180, 180), pos(center()), anchor('center'), color('#b16fdd')])
+        add([sprite('cutscene1'), pos(center()), anchor('center'), color('#b16fdd')])
 
         const cutsceneText1 = add([
             text("", {
