@@ -20,8 +20,12 @@ k.loadSprite("catBody", "sprites/catBody.png");
 k.loadSprite("catBum", "sprites/catBum.png");
 
 var isGameRunning = false
+var isDividableBy2 = (n) => n % 2 === 0
 var runTime = 0
 var cucumberEvent = false
+var canCucumberFall = false
+var chanceOfCucumber = undefined
+var cucumberSpeed = 3
 var cutsceneLoaded = false
 
 //mudei para verificar se o gato está se movendo para a direita ou esquerda, e usar o valor no calculo diretamente
@@ -179,15 +183,6 @@ scene("game", () => {
         fixed()
     ])
 
-    onUpdate(() => {
-        runTime += 1
-        debug.log(runTime)
-
-        if (runTime >= 2000) {
-
-        }
-    })
-
     setCamPos(center())
     onUpdate(() => {
         const focusY = isFleeing ? treat.pos.y : cat.pos.y
@@ -205,6 +200,12 @@ scene("game", () => {
     let fleeIndex = 0
     //where the treat resides
     let treatY = height() - fleeDistances[0] * pixelsPerMeter
+
+    if (treatY != 32) {
+        canCucumberFall = true
+        debug.log('Treat moved')
+        console.log('Treat moved')
+    }
 
     const treat = add([
         k.rect(24, 24, { radius: 4 }),
@@ -247,7 +248,33 @@ scene("game", () => {
     }
     onUpdate(() => {
         distText.text = `Distance: ${metersTo(treat.pos.y).toFixed(2)}m`
+    })    
+
+    onUpdate(() => {
+        runTime += 1
+     
+        if (canCucumberFall) {
+            chanceOfCucumber = rand(10)
+            console.log(chanceOfCucumber)
+        }
     })
+
+    if (chanceOfCucumber == isDividableBy2) {
+        cucumberEvent = true
+        if (cucumberEvent) {
+            loop(cucumberSpeed, ()=> {
+                const cucumber = add([
+                    k.rect(24, 24),
+                    pos(rand(180), 0),
+                    anchor('center')
+                ])
+
+                fall(cucumber)
+                debug.log('added cucumber')   
+                debug.log(cucumber.pos)
+            })
+        }     
+    }
 
     function endCard(title, message)
     {
