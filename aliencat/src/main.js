@@ -93,6 +93,29 @@ function fall(obj)
     obj.use(k.offscreen({destroy: true}))
 }
 
+//Efeito de squash / stretch para ficar mais responsivo
+
+function squash(obj, w, squashX = true, ammount = 0.25)
+{
+    obj.squashTween?.cancel()
+
+    const x = obj.pos.x
+    const y = obj.pos.y
+
+    obj.squashTween = tween(0,1, 0.4, (t) => {
+        const wobble = Math.sin(t * Math.PI * 3) * (1-t) * ammount
+        const sX = squashX ? 1 + wobble : 1 
+        const sY = 1 - wobble
+
+        obj.scale = vec2(spriteScale * sX, spriteScale * sY)
+        if(squashX) 
+        {
+            obj.pos.x = x + w * (1 - sX) / 2
+        }
+        obj.pos.y = y + blockHeight * (1 - sY)
+    })
+}
+
 function placeBlock() {
     const y = height() - blockHeight * level
     let x = cat.pos.x
@@ -127,12 +150,14 @@ function placeBlock() {
             width = overlap
         }
     }
-    sliceCat(x - offset, y, visualWidth, offset, width)
+    const placed = sliceCat(x - offset, y, visualWidth, offset, width)
+    squash(placed, width)
     earlierBlock = { x, width : width }
     visualWidth = width
     buildCat(cat, width)
     level++
     cat.pos.y = height() - blockHeight * level - 3
+    squash(cat, width, false, -0.25)
     if (level % 5 === 0)
     {
         speed *= 1.1
