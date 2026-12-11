@@ -19,6 +19,8 @@ k.loadSprite("catBody", "sprites/catBody.png");
 k.loadSprite("catBum", "sprites/catBum.png");
 
 var isGameRunning = false
+var runTime = 0
+var cucumberEvent = false
 var cutsceneLoaded = false
 
 //mudei para verificar se o gato está se movendo para a direita ou esquerda, e usar o valor no calculo diretamente
@@ -183,67 +185,74 @@ scene("game", () => {
         fixed()
     ])
 
+    onUpdate(() => {
+        runTime += 1
+        debug.log(runTime)
+
+        if (runTime >= 2000) {
+
+        }
+    })
+
     setCamPos(center())
     onUpdate(() => {
         const targetY = Math.min(height() / 2, cat.pos.y + 12)
         setCamPos(width() / 2, lerp(getCamPos().y, targetY,0.1))
-
-        
     })
     cat = add([pos(24, height() - 24), scale(spriteScale), anchor('topleft')])
     buildCat(cat, visualWidth)
     
     // We will be using metric in this game!
-//the cat will be 0.25m
-const pixelsPerMeter = blockHeight * 4
-const fleeDist = 0.5 
-const fleeDistances = [2, 5, 10]
-let fleeIndex = 0
-//where the treat resides
-let treatY = height () - 3 * pixelsPerMeter
+    //the cat will be 0.25m
+    const pixelsPerMeter = blockHeight * 4
+    const fleeDist = 0.5 
+    const fleeDistances = [2, 5, 10]
+    let fleeIndex = 0
+    //where the treat resides
+    let treatY = height () - 3 * pixelsPerMeter
 
-const treat = add([
-    k.rect(24,24,{radius :4}),
-    color('#ff0000'),
-    anchor('bot'),
-    pos(width() / 2, treatY)
-])
+    const treat = add([
+        k.rect(24,24,{radius :4}),
+        color('#ff0000'),
+        anchor('bot'),
+        pos(width() / 2, treatY)
+    ])
 
-// says how far from the treat you are, bc right now it's a guessing game, and it's not good
-const distText = add([
-    text("", { size: 10 }),
-    pos(6 , 6),
-    //makes it not move, theres already stuff that uses fixed, but I didnt do anything with it
-    fixed(),
-    layer('ui')
-])
+    // says how far from the treat you are, bc right now it's a guessing game, and it's not good
+    const distText = add([
+        text("", { size: 10 }),
+        pos(6 , 6),
+        //makes it not move, theres already stuff that uses fixed, but I didnt do anything with it
+        fixed(),
+        layer('ui')
+    ])
 
-function metersTo(y){
-    const towerTop = height() - blockHeight * (level-1)
-    return Math.max(0, (towerTop - y) / pixelsPerMeter)
-}
-
-function flee(meters){
-    treatY -= meters * pixelsPerMeter
-    tween(treat.pos.y, treatY, 0.8, (y) => treat.pos.y = y, easings.easeOutBack ) 
-}
-
-function checkTreat(){
-    if (fleeIndex < fleeDistances.length && metersTo(treatY) <= fleeDist)
-    {
-        flee(fleeDistances[fleeIndex])
-        fleeIndex++    
+    function metersTo(y){
+        const towerTop = height() - blockHeight * (level-1)
+        return Math.max(0, (towerTop - y) / pixelsPerMeter)
     }
-    else if (metersTo(treatY) === 0)
-    {
-        isGameRunning = false
-        cat.hidden = true
-        add([text('You got it!', {size:16}), anchor('center'), pos(center()), fixed(), layer('ui')])
+
+    function flee(meters){
+        treatY -= meters * pixelsPerMeter
+        tween(treat.pos.y, treatY, 0.8, (y) => treat.pos.y = y, easings.easeOutBack ) 
     }
-}
-onUpdate(()=>{
-    distText.text=`${metersTo(treat.pos.y).toFixed(2)}`
-})
+
+    function checkTreat(){
+        if (fleeIndex < fleeDistances.length && metersTo(treatY) <= fleeDist)
+        {
+            flee(fleeDistances[fleeIndex])
+            fleeIndex++    
+        }
+        else if (metersTo(treatY) === 0)
+        {
+            isGameRunning = false
+            cat.hidden = true
+            add([text('You got it!', {size:16}), anchor('center'), pos(center()), fixed(), layer('ui')])
+        }
+    }
+    onUpdate(()=>{
+        distText.text=`${metersTo(treat.pos.y).toFixed(2)}`
+    })
 
     onKeyPress("space", () => {
         if (isGameRunning) {
