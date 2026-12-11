@@ -20,7 +20,6 @@ k.loadSprite("catBody", "sprites/catBody.png");
 k.loadSprite("catBum", "sprites/catBum.png");
 
 var isGameRunning = false
-var isDividableBy2 = (n) => n % 2 === 0
 var runTime = 0
 var cucumberEvent = false
 var canCucumberFall = false
@@ -201,12 +200,6 @@ scene("game", () => {
     //where the treat resides
     let treatY = height() - fleeDistances[0] * pixelsPerMeter
 
-    if (treatY != 32) {
-        canCucumberFall = true
-        debug.log('Treat moved')
-        console.log('Treat moved')
-    }
-
     const treat = add([
         k.rect(24, 24, { radius: 4 }),
         color('#ff0000'),
@@ -231,6 +224,7 @@ scene("game", () => {
     let isFleeing = false
 
     function flee(meters) {
+        canCucumberFall = true
         isFleeing = true
         treatY -= meters * pixelsPerMeter
         tween(treat.pos.y, treatY, 1, (y) => treat.pos.y = y, easings.easeOutBack).onEnd(() => wait(0.6, () => isFleeing = false))
@@ -259,20 +253,38 @@ scene("game", () => {
         }
     })
 
-    if (chanceOfCucumber == isDividableBy2) {
+    //todo melhorar a chance, acho q n está funcionando
+    if (chanceOfCucumber % 2 === 0) {
         cucumberEvent = true
         if (cucumberEvent) {
+
+            //todo
+            //adicionar uma animação de popping up (aumenta e dps volta ao normal)
+            const cucumberEventAnnouncement = add([
+                k.rect(200, 100),
+                pos(0, 0)
+            ])
+
+            wait(2, ()=> {
+                destroy(cucumberEventAnnouncement)
+            })
+            
+            
             loop(cucumberSpeed, ()=> {
                 const cucumber = add([
                     k.rect(24, 24),
                     pos(rand(180), 0),
+                    area(),
                     anchor('center')
                 ])
 
                 fall(cucumber)
+
                 debug.log('added cucumber')   
                 debug.log(cucumber.pos)
-            })
+
+                cucumber.onClick(() => destroy(cucumber))
+            }, rand(5, 20))
         }     
     }
 
