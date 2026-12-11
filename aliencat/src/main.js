@@ -5,6 +5,7 @@ const k = kaplay({
     width: 180,
     height: 320,
     scale: 4,
+    scale: 4,
     letterbox: true,
     // isso pode ajudar para as partes fora do jogo:
     // background:
@@ -74,9 +75,10 @@ function buildCat(obj, w) {
     drawCat(obj, w / spriteScale)
 }
 
-
-//I'm sorry, little one
-function sliceCat(x, y, catWidth, offset, sliceWidth) {
+//I'm sorry, little one 
+//xD
+function sliceCat(x, y, catWidth, offset, sliceWidth)
+{
     const piece = add([
         pos(x + offset, y),
         scale(spriteScale)
