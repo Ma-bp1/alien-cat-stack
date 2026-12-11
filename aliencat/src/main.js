@@ -20,6 +20,9 @@ k.loadSprite("catBody", "sprites/catBody.png");
 k.loadSprite("catBum", "sprites/catBum.png");
 k.loadSprite('cutscene1', 'images/cutscene1.png')
 k.loadSprite('cutscene2', 'images/cutscene2.png')
+k.loadSprite('cucumber', 'sprites/pickle.png')
+k.loadSprite('cucumberBubble', 'sprites/cucumberBubble.png')
+k.loadSound('clickSFX', 'sounds/clickSFX.mp3')
 
 var isGameRunning = false
 var runTime = 0
@@ -289,14 +292,28 @@ scene("game", () => {
             if (!eventCalled) {
                 warningActive = true
                 const cucumberEventAnnouncement = add([
-                    k.rect(200, 100),
+                    sprite('cucumberBubble'),
                     fixed(),
+                    scale(1.5),
                     anchor('center'),
-                    pos(width() / 2, height() / 2)
+                    pos(width() / 2, height() / 2),
                 ])
+                
+                const cucumberText = cucumberEventAnnouncement.add([
+                    text('DILL SHOWER!', {
+                        size: 14,
+                        width: 65,
+                        textAlign: 'center'
+                    }),
+                    pos(0, 0),
+                    anchor('center'),
+                    color('#139138')
+                ])
+
                 eventCalled = true
                 wait(2, () => {
                     destroy(cucumberEventAnnouncement)
+                    destroy(cucumberText)
                     warningActive = false
                 })
             }
@@ -349,7 +366,7 @@ scene("game", () => {
         const angle = Math.atan2(-direction.x, direction.y) * 180 / Math.PI
         
         const cucumber = add([
-            k.rect(24, 24),
+            sprite('cucumber'),
             pos(spawn),
             rotate(angle),
             area(),
@@ -432,6 +449,7 @@ scene("game", () => {
 
 scene("menu", () => {
 
+    
     var outlineColor = Color.fromHex('#ffffff')
     var buttonColor = '#b16fdd'
 
@@ -449,6 +467,7 @@ scene("menu", () => {
         color(buttonColor),
         pos(),
         area(),
+        
     ])
 
     playButton.pos = center()
