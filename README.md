@@ -20,6 +20,6 @@ Nathan - Main Developer\
 Mariana - Co-developer\
 Milena - Artist\
 Stella - Artist\
-Jullia - Sound Designer\
+Jullia - Sound Designer
 
 
