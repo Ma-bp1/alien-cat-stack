@@ -266,7 +266,7 @@ scene("menu", () => {
     ])
 
     playButton.onClick(()=>{
-        go("cutscene1", {})
+        go('cutscene0')
     })
 
     settingsButton.onClick(() => {
@@ -291,122 +291,76 @@ scene("menu", () => {
 var cutsceneText = [
     "When granny goes to sleep...",
     "The little cats unite to get the treat...",
-    "'Lets make a tower to get the treat!'"
+    "'Lets make a tower to get to the treat!'",
 ]
 
-function typewriter () {
-    cutsceneText.letterCount = 0
-    const length = cutsceneText.formattedText().renderedText.length
+function startWriting(dialog, txt) {
+    txt.letterCount = 0;
+    txt.text = dialog;
+    const passos = dialog.length;
 
-    const writing = loop(0.05, ()=> {
-        cutsceneText.letterCount = Math.min(
-            cutsceneText.letterCount + 1,
-            length
-        )
-        if (cutsceneText.letterCount == length) {
-            writing.cancel()
+    const writing = loop(0.05, () => {
+        const passo = txt.letterCount + 1
+        if(passo > passos) { 
+            writing.cancel();
+            return
         }
-    })
+
+        txt.letterCount = passo
+    });
 }
 
-scene("cutscene1", () => {
-    cutsceneLoaded = true
+const nextScene = (index) => go(`cutscene${++index}`)
+    
 
-    const background = add([
-        rect(180, 320),
-        color('#411e70')
-    ])
+cutsceneText.forEach((dialog, index) => {
+    
+    scene(`cutscene${index}`, () => {
+        cutsceneLoaded = true
 
-    const cutscene = add([
-        k.rect(180, 180),
-        pos(center()),
-        anchor('center'),
-        color('#b16fdd')
-    ])
-
-    const text = add([
-        text(cutsceneText[0], {
-            size: 8
-        }),
-        pos(10, 280), 
-        {
-            letterCount: 0
+        if (cutsceneText.length - 1 == index) {
+            isGameRunning = true
+            onKeyPress(() => go('game'))
+            onClick(() => go('game'))
         }
-    ])
 
-    onload(() => {
-        typewriter()
+        const background = add([
+            rect(180, 320),
+            color('#411e70')
+        ])
+
+        const cutscene1 = add([
+            k.rect(180, 180),
+            pos(center()),
+            anchor('center'),
+            color('#b16fdd')
+        ])
+
+        const cutsceneText1 = add([
+            text("", {
+                size: 8,
+                width: width() - 32,
+                align: 'center',
+                transform: (idx, ch) => {
+                    return {
+                        opacity: idx < cutsceneText1.letterCount ? 1 : 0,
+                    };
+                }
+            }),
+            pos(10, 280), 
+            {
+                letterCount: 0
+            }
+        ])
+
+        startWriting(dialog, cutsceneText1)
+
+        if (cutsceneText.length - 1 != index) {
+            onKeyPress(() => nextScene(index))
+            onClick(() => nextScene(index))
+        }
+        
     })
-
-    onKeyPress((key) => {
-        go('cutscene2', {})
-    })
-
-    onClick(() => go('cutscene2'))
-    
-})
-
-scene("cutscene2", () => {
-
-    const background = add([
-        rect(180, 320),
-        color('#411e70')
-    ])
-
-    const cutscene = add([
-        k.rect(180, 180),
-        pos(center()),
-        anchor('center'),
-        color('#b16fdd')
-    ])
-
-    const text = add([
-        text(cutsceneText[1], {
-            size: 8
-        }),
-        pos(10, 280)
-    ])
-
-    onKeyPress((key) => {
-        go('cutscene3', {})
-    })
-
-    onClick(() => go('cutscene3'))
-    
-})
-
-scene("cutscene3", () => {
-
-    const background = add([
-        rect(180, 320),
-        color('#411e70')
-    ])
-
-    const cutscene = add([
-        k.rect(180, 180),
-        pos(center()),
-        anchor('center'),
-        color('#b16fdd')
-    ])
-
-    const text = add([
-        text(cutsceneText[2], {
-            size: 8
-        }),
-        anchor('center'),
-        pos(width() - 100, height() - 40)
-    ])
-
-    onKeyPress((key) => {
-        isGameRunning = true
-        go("game", {})
-    })
-
-    onClick(() => {
-        isGameRunning = true
-        go('game')
-    })
-    
 })
 
 
