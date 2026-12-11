@@ -10,7 +10,7 @@ const k = kaplay({
 setLayers(["background", "game", "ui"], "game")
 
 k.loadRoot("./"); // A good idea for Itch.io publishing later
-k.loadSprite("background", "background/background.png")
+k.loadSprite('backgroundPrototype', "images/backgroundPrototype.png")
 k.loadSprite("catHead", "sprites/catHead.png");
 k.loadSprite("catBody", "sprites/catBody.png");
 k.loadSprite("catBum", "sprites/catBum.png");
@@ -114,7 +114,7 @@ function placeBlock() {
                 cat.hidden = true
                 gameOver = true
                 isGameRunning = false
-                return
+                return false
             }
             if (x < left) {
                 fall(sliceCat(x, y, width, 0, left - x))
@@ -136,7 +136,8 @@ function placeBlock() {
     if (level % 5 === 0)
     {
         speed *= 1.1
-    }
+    } 
+    return true
 }
 let cat
 
@@ -148,25 +149,55 @@ scene("game", () => {
     level = 1
     earlierBlock = []
 
-    add([sprite("background"), layer("background"), pos(0, 0), fixed()])
+    const gameBackground = add([
+        sprite("backgroundPrototype"), 
+        layer("background"), 
+        pos(0, -1400 + height()),
+        fixed()
+    ])
 
     setCamPos(center())
     onUpdate(() => {
         const targetY = Math.min(height() / 2, cat.pos.y + 12)
         setCamPos(width() / 2, lerp(getCamPos().y, targetY,0.1))
+
+        
     })
     cat = add([pos(24, height() - 24), scale(spriteScale), anchor('topleft')])
     buildCat(cat, visualWidth)
 
     onKeyPress("space", () => {
-        if (isGameRunning) placeBlock()
+        if (isGameRunning) {
+            const sucess = placeBlock()
+            if (sucess === false) {
+                add([
+                    k.rect(150, 200, {radius: 5}),
+                    outline(1, Color.fromHex('#731580')),
+                    anchor('center'),
+                    color('#dd62b4'),
+                    pos(center()),
+                    opacity(1),
+                    area(),
+                ])
+            }
+        }
+        if (cat.pos.y + 12 < height()/2) {
+           gameBackground.pos.y = gameBackground.pos.y + 12
+           if (-gameBackground.pos.y <= 1135 - 12 - height()/2) {
+                console.log(gameBackground.pos.y)
+                // TO-DO
+                // Colocar o proximo nivel depois do peixe /variavel global sla
+           } 
+        } 
     })
 
     onUpdate(() => {
         if (!isGameRunning) return
         cat.pos.x += speed * movementDirection * dt()
+      
         if (cat.pos.x + visualWidth >= width()) {
             cat.pos.x = width() - visualWidth
+            
             movementDirection = -1
         }
         if (cat.pos.x <= 0) {
@@ -175,6 +206,7 @@ scene("game", () => {
         }
     })
 })
+
 scene("menu", () => {
 
     var outlineColor = Color.fromHex('#ffffff')
