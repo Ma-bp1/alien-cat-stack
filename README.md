@@ -16,10 +16,10 @@ In our game there are:
 
 # Contributors
 
-Nathan - Main Developer
-Mariana - Co-developer
-Milena - Artist
-Stella - Artist
-Jullia - Sound Designer
+Nathan - Main Developer\
+Mariana - Co-developer\
+Milena - Artist\
+Stella - Artist\
+Jullia - Sound Designer\
 
 
