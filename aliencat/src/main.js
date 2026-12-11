@@ -10,12 +10,13 @@ const k = kaplay({
 setLayers(["background", "game", "ui"], "game")
 
 k.loadRoot("./"); // A good idea for Itch.io publishing later
-k.loadSprite("background", "images/background.png")
+k.loadSprite('backgroundPrototype', "images/backgroundPrototype.png")
 k.loadSprite("catHead", "sprites/catHead.png");
 k.loadSprite("catBody", "sprites/catBody.png");
 k.loadSprite("catBum", "sprites/catBum.png");
 
 var isGameRunning = false
+var cutsceneLoaded = false
 var catPosition = (24, 90)
 var catSize = (128, 24)
 
@@ -113,7 +114,7 @@ function placeBlock() {
                 cat.hidden = true
                 gameOver = true
                 isGameRunning = false
-                return
+                return false
             }
             if (x < left) {
                 fall(sliceCat(x, y, width, 0, left - x))
@@ -135,7 +136,8 @@ function placeBlock() {
     if (level % 5 === 0)
     {
         speed *= 1.1
-    }
+    } 
+    return true
 }
 let cat
 
@@ -147,25 +149,55 @@ scene("game", () => {
     level = 1
     earlierBlock = []
 
-    add([sprite("background"), layer("background"), pos(0, 0), fixed()])
+    const gameBackground = add([
+        sprite("backgroundPrototype"), 
+        layer("background"), 
+        pos(0, -1400 + height()),
+        fixed()
+    ])
 
     setCamPos(center())
     onUpdate(() => {
         const targetY = Math.min(height() / 2, cat.pos.y + 12)
         setCamPos(width() / 2, lerp(getCamPos().y, targetY,0.1))
+
+        
     })
     cat = add([pos(24, height() - 24), scale(spriteScale), anchor('topleft')])
     buildCat(cat, visualWidth)
 
     onKeyPress("space", () => {
-        if (isGameRunning) placeBlock()
+        if (isGameRunning) {
+            const sucess = placeBlock()
+            if (sucess === false) {
+                add([
+                    k.rect(150, 200, {radius: 5}),
+                    outline(1, Color.fromHex('#731580')),
+                    anchor('center'),
+                    color('#dd62b4'),
+                    pos(center()),
+                    opacity(1),
+                    area(),
+                ])
+            }
+        }
+        if (cat.pos.y + 12 < height()/2) {
+           gameBackground.pos.y = gameBackground.pos.y + 12
+           if (-gameBackground.pos.y <= 1135 - 12 - height()/2) {
+                console.log(gameBackground.pos.y)
+                // TO-DO
+                // Colocar o proximo nivel depois do peixe /variavel global sla
+           } 
+        } 
     })
 
     onUpdate(() => {
         if (!isGameRunning) return
         cat.pos.x += speed * movementDirection * dt()
+      
         if (cat.pos.x + visualWidth >= width()) {
             cat.pos.x = width() - visualWidth
+            
             movementDirection = -1
         }
         if (cat.pos.x <= 0) {
@@ -174,6 +206,7 @@ scene("game", () => {
         }
     })
 })
+
 scene("menu", () => {
 
     var outlineColor = Color.fromHex('#ffffff')
@@ -227,7 +260,8 @@ scene("menu", () => {
     ])
 
     playButton.onClick(()=>{
-        go("cutscene", 0)
+        go('cutscene0')
+        //go("cutscene", 0)
     })
 
     settingsButton.onClick(() => {
@@ -251,10 +285,93 @@ scene("menu", () => {
 const cutsceneText = [
     "When granny goes to sleep...",
     "The little cats unite to get the treat...",
-    "'Lets make a tower to get the treat!'"
+    "'Lets make a tower to get to the treat!'",
 ]
 
-scene("cutscene", (index) => {
+function startWriting(dialog, txt) {
+    txt.letterCount = 0;
+    txt.text = dialog;
+    const passos = dialog.length;
+
+    const writing = loop(0.05, () => {
+        const passo = txt.letterCount + 1
+        if(passo > passos) { 
+            writing.cancel();
+            return
+        }
+
+        txt.letterCount = passo
+    });
+}
+
+const nextScene = (index) => go(`cutscene${++index}`)
+    
+
+cutsceneText.forEach((dialog, index) => {
+    
+    scene(`cutscene${index}`, () => {
+        cutsceneLoaded = true
+
+        if (cutsceneText.length - 1 == index) {
+            isGameRunning = true
+            onKeyPress(() => go('game'))
+            onClick(() => go('game'))
+        }
+
+        add([k.rect(180, 320), color('#411e70')])
+        add([k.rect(180, 180), pos(center()), anchor('center'), color('#b16fdd')])
+
+        const cutsceneText1 = add([
+            text("", {
+                size: 8,
+                width: width() - 32,
+                align: 'center',
+                transform: (idx, ch) => {
+                    return {
+                        opacity: idx < cutsceneText1.letterCount ? 1 : 0,
+                    };
+                }
+            }),
+            pos(10, 280), 
+            {
+                letterCount: 0
+            }
+        ])
+
+        startWriting(dialog, cutsceneText1)
+
+        if (cutsceneText.length - 1 != index) {
+            onKeyPress(() => nextScene(index))
+            onClick(() => nextScene(index))
+        }
+        
+    })
+})
+
+
+function start() {
+    go("menu", {})
+}
+
+start()
+
+
+/* const catBody1 = cat.add([
+    rect(32, 32),
+    pos(32, 0),
+    area(),
+    
+])
+
+const catBody2 = cat.add([
+    rect(32, 32),
+    pos(64, 0),
+    area(),
+]) */
+
+
+
+/* scene("cutscene", (index) => {
     add([k.rect(180, 320), color('#411e70')])
     add([k.rect(180, 180), pos(center()), anchor('center'), color('#b16fdd')])
     const line = add([text("", { size: 8, width: width() - 20 }), pos(10, 280)])
@@ -273,4 +390,4 @@ scene("cutscene", (index) => {
     onClick(next)
 })
 
-go("menu")
+go("menu") */
