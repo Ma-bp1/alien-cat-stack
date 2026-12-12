@@ -475,6 +475,8 @@ addBackdrop(timerText, 'topright')
         const angle = Math.atan2(-direction.x, direction.y) * 180 / Math.PI
 
         const cucumber = add([
+            //to do
+            // make cucumber sprite cycle between cucumber 1 or 2
             sprite('cucumber'),
             pos(spawn),
             rotate(angle),
