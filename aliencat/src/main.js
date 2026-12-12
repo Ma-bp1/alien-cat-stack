@@ -494,6 +494,7 @@ addBackdrop(timerText, 'topright')
         cucumber.onCollide("tower", (tower) => {
             if (hit) return
             hit = true
+            play('smashSFX')
             dealDamage(1)
             destroy(cucumber)
         })
