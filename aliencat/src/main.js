@@ -23,6 +23,9 @@ k.loadSprite('cutscene2', 'images/cutscene2.png')
 k.loadSprite('cucumber', 'sprites/pickle.png')
 k.loadSprite('cucumberBubble', 'sprites/cucumberBubble.png')
 k.loadSound('clickSFX', 'sounds/clickSFX.mp3')
+k.loadSprite("heartEmpty", "sprites/noHeart.png")
+k.loadSprite("heartHalf", "sprites/heartHalf2.png")
+k.loadSprite("heartFull", "sprites/heartFull.png")
 
 var isGameRunning = false
 var runTime = 0
@@ -125,6 +128,41 @@ function squash(obj, w, squashX = true, ammount = 0.25) {
     })
 }
 
+var lastBlock = null
+function makeBlock(x, y, w, fullWidth = w, offset = 0) {
+    const visual = sliceCat(x - offset, y, fullWidth, offset, w)
+    const hitbox = add([
+        k.rect(w, blockHeight),
+        pos(x, y),
+        anchor("topleft"),
+        area(),
+        color('#ffffff'),
+        opacity(0),
+        "tower"
+    ])
+    return { visual, hitbox, x, y, width : w }
+}
+
+function restoreFullSize()
+{
+    const full = catWidth * spriteScale
+
+    if(lastBlock)
+    {
+        const middle = lastBlock.x + lastBlock.width / 2
+        const x = Math.min(Math.max(middle - full / 2, 0), width() - full)
+        const y = lastBlock.y
+        lastBlock.visual.squashTween?.cancel()
+        destroy(lastBlock.visual)
+        destroy(lastBlock.hitbox)
+        lastBlock = makeBlock(x, y, full)
+        squash(lastBlock.visual, full)
+        earlierBlock = { x, width: full}
+    }
+visualWidth = full
+buildCat(cat, full)
+}
+
 function placeBlock() {
     const y = height() - blockHeight * level
     let x = cat.pos.x
@@ -159,17 +197,8 @@ function placeBlock() {
             width = overlap
         }
     }
-    const placed = sliceCat(x - offset, y, visualWidth, offset, width)
-    add([
-        rect(width, blockHeight),
-        pos(x, y),
-        anchor("topleft"),
-        area(),
-        color('#ffffff'),
-        opacity(0),
-        "tower"
-    ])
-    squash(placed, width)
+    lastBlock = makeBlock(x - offset, y, width, visualWidth, offset)
+    squash(lastBlock.visual, width)
     earlierBlock = { x, width: width }
     visualWidth = width
     buildCat(cat, width)
@@ -188,6 +217,7 @@ scene("game", () => {
     canCucumberFall = false
     runTime = 0
     isGameRunning = true
+    lastBlock = null
     movementDirection = 1
     visualWidth = catWidth * spriteScale
     speed = 50
@@ -196,33 +226,20 @@ scene("game", () => {
     let healthIndicators = []
 
     const heartCount = maxHealth / 2
-
+    const heartSprites = ["heartEmpty", "heartHalf", "heartFull"]
     function drawHealth() {
         healthIndicators.forEach((icon) => destroy(icon))
         healthIndicators = []
 
         for (let i = 0; i < heartCount; i++) {
             const points = Math.max(0, Math.min(2, health - i * 2))
-
-            const slot = add([
-                k.rect(14, 14, { radius: 2 }),
-                color('#ff0000'),
-                pos(6 + i * 18, 22),
+            healthIndicators.push(add([
+                sprite(heartSprites[points]),
+                pos(6 + i * 25, 22),
                 fixed(),
                 layer('ui')
-            ])
-            healthIndicators.push(slot)
+            ]))
 
-            if(points > 0)
-            {
-                healthIndicators.push(add([
-                    k.rect(14 * points / 2, 14, {radius: 2}),
-                    color("#ff4d6d"),
-                    pos(6 + i * 18, 22),
-                    fixed(),
-                    layer('ui')
-                ]))
-            }
         }
     }
 
@@ -263,10 +280,14 @@ scene("game", () => {
     const treat = add([
         k.rect(24, 24, { radius: 4 }),
         color('#ff0000'),
-        anchor('bot'),
-        pos(width() / 2, treatY)
+        anchor('center'),
+        pos(width() / 2, treatY),
+rotate(0)
     ])
 
+treat.onUpdate(() => {
+    treat.angle += 120 * dt()
+})
     // says how far from the treat you are, bc right now it's a guessing game, and it's not good
     const distText = add([
         text("", { size: 10 }),
@@ -289,6 +310,7 @@ scene("game", () => {
         treatY -= meters * pixelsPerMeter
         tween(treat.pos.y, treatY, 1, (y) => treat.pos.y = y, easings.easeOutBack).onEnd(() => wait(0.6, () => {
             isFleeing = false
+            restoreFullSize()
             if (!eventCalled) {
                 warningActive = true
                 const cucumberEventAnnouncement = add([
@@ -357,14 +379,14 @@ scene("game", () => {
     function makeCucumberFall() {
         cucumberEvent = true
 
-        const spawn = vec2(rand(width()),getCamPos().y - height() / 2 - 30)
+        const spawn = vec2(rand(width()), getCamPos().y - height() / 2 - 30)
 
         const target = vec2(width() / 2, height())
 
         const direction = target.sub(spawn).unit()
 
         const angle = Math.atan2(-direction.x, direction.y) * 180 / Math.PI
-        
+
         const cucumber = add([
             sprite('cucumber'),
             pos(spawn),
