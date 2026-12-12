@@ -532,6 +532,7 @@ addBackdrop(timerText, 'topright')
 
     function tryPlace() {
         if (!isGameRunning || isFleeing || warningActive) return
+        blockTimer = blockTime
         if (placeBlock()) checkTreat()
         else endCard('Game Over', `The cat got too small =(\nyou stacked cats all the\nway to ${((level - 1) * 0.25).toFixed(2)} meters`)
 
