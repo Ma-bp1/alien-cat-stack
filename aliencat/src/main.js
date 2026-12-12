@@ -462,7 +462,8 @@ addBackdrop(timerText, 'topright')
     })
 
     let eventCalled = false
-
+    const cucumbersprites = ["cucumber", "cucumber2"]
+    var cucumberIndex = 0
     function makeCucumberFall(speed = 100) {
         cucumberEvent = true
 
@@ -474,15 +475,20 @@ addBackdrop(timerText, 'topright')
 
         const angle = Math.atan2(-direction.x, direction.y) * 180 / Math.PI
 
+        
+        
         const cucumber = add([
             //to do
             // make cucumber sprite cycle between cucumber 1 or 2
-            sprite('cucumber'),
+            sprite(cucumbersprites[cucumberIndex]),
             pos(spawn),
             rotate(angle),
             area(),
             anchor('center')
         ])
+
+        cucumberIndex = 1 - cucumberIndex
+
         cucumber.use(k.move(direction, speed))
         let hit = false
         cucumber.onCollide("tower", (tower) => {
