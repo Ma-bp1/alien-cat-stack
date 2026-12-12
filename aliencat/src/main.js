@@ -21,11 +21,14 @@ k.loadSprite('cutscene1', 'images/cutscene1.png')
 k.loadSprite('cutscene2', 'images/cutscene2.png')
 k.loadSprite('cutscene3', 'images/cutscene3.png')
 k.loadSprite('cucumber', 'sprites/pickle.png')
+k.loadSprite('cucumber2', 'sprites/pickle2.png')
 k.loadSprite('cucumberBubble', 'sprites/cucumberBubble.png')
 k.loadSound('clickSFX', 'sounds/clickSFX.mp3')
+k.loadSound('smashSFX', 'sounds/smashSFX.mp3')
 k.loadSprite("heartEmpty", "sprites/noHeart.png")
 k.loadSprite("heartHalf", "sprites/heartHalf.png")
 k.loadSprite("heartFull", "sprites/heartFull.png")
+k.loadSprite('smashedPickle', 'sprites/smashedPickle.png')
 
 var isGameRunning = false
 var runTime = 0
@@ -487,7 +490,11 @@ addBackdrop(timerText, 'topright')
             destroy(cucumber)
         })
 
-        cucumber.onClick(() => destroy(cucumber))
+        cucumber.onClick(() => {
+            play('smashSFX')
+            //cucumber.sprite('smashedPickle')
+            destroy(cucumber)
+        })
 
         cucumber.onUpdate(() => {
             if (warningActive) return
@@ -610,6 +617,7 @@ scene("menu", () => {
     const playButtonText = add([
         text("Play", {
             size: 10,
+            font: 'Tiny5'
         }),
         pos(playButton.pos),
         anchor('center'),
@@ -630,6 +638,7 @@ scene("menu", () => {
     const settingsButtonText = add([
         text("Settings", {
             size: 10,
+            font: 'Tiny5'
         }),
         pos(settingsButton.pos),
         anchor('center'),
@@ -698,6 +707,7 @@ cutsceneText.forEach((dialog, index) => {
                 size: 8,
                 width: width() - 32,
                 align: 'center',
+                font: 'Tiny5',
                 transform: (idx, ch) => {
                     return {
                         opacity: idx < cutsceneText1.letterCount ? 1 : 0
