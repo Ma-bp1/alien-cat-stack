@@ -7,24 +7,24 @@ const k = kaplay({
     scale: 4,
     scale: 4,
     letterbox: true,
-    // isso pode ajudar para as partes fora do jogo:
-    // background:
 });
 
 setLayers(["background", "game", "ui"], "game")
 
-k.loadRoot("./"); // A good idea for Itch.io publishing later
+k.loadRoot("./");
+k.loadFont("tiny5", "Tiny5-Regular.ttf")
 k.loadSprite('background', "images/background.png")
 k.loadSprite("catHead", "sprites/catHead.png");
 k.loadSprite("catBody", "sprites/catBody.png");
 k.loadSprite("catBum", "sprites/catBum.png");
 k.loadSprite('cutscene1', 'images/cutscene1.png')
 k.loadSprite('cutscene2', 'images/cutscene2.png')
+k.loadSprite('cutscene3', 'images/cutscene3.png')
 k.loadSprite('cucumber', 'sprites/pickle.png')
 k.loadSprite('cucumberBubble', 'sprites/cucumberBubble.png')
 k.loadSound('clickSFX', 'sounds/clickSFX.mp3')
 k.loadSprite("heartEmpty", "sprites/noHeart.png")
-k.loadSprite("heartHalf", "sprites/heartHalf2.png")
+k.loadSprite("heartHalf", "sprites/heartHalf.png")
 k.loadSprite("heartFull", "sprites/heartFull.png")
 
 var isGameRunning = false
@@ -38,7 +38,7 @@ const maxHealth = 6
 var health = 6
 var warningActive = false
 
-//mudei para verificar se o gato está se movendo para a direita ou esquerda, e usar o valor no calculo diretamente
+
 var movementDirection = 1
 
 var catWidth = 128
@@ -61,7 +61,6 @@ const minWidth = 32 * spriteScale
 const errorMargin = 1
 
 
-// para mudar o gato, é aqui que faz, e muda os blocos tbm
 
 function drawCat(obj, length, from = 0, to = length) {
     const parts = []
@@ -91,8 +90,6 @@ function buildCat(obj, w) {
     drawCat(obj, w / spriteScale)
 }
 
-//I'm sorry, little one 
-//xD
 function sliceCat(x, y, catWidth, offset, sliceWidth) {
     const piece = add([
         pos(x + offset, y),
@@ -107,7 +104,6 @@ function fall(obj) {
     obj.use(k.offscreen({ destroy: true }))
 }
 
-//Efeito de squash / stretch para ficar mais responsivo
 
 function squash(obj, w, squashX = true, ammount = 0.25) {
     obj.squashTween?.cancel()
@@ -129,6 +125,7 @@ function squash(obj, w, squashX = true, ammount = 0.25) {
 }
 
 var lastBlock = null
+var towerBlocks = []
 function makeBlock(x, y, w, fullWidth = w, offset = 0) {
     const visual = sliceCat(x - offset, y, fullWidth, offset, w)
     const hitbox = add([
@@ -140,27 +137,28 @@ function makeBlock(x, y, w, fullWidth = w, offset = 0) {
         opacity(0),
         "tower"
     ])
-    return { visual, hitbox, x, y, width : w }
+    const block = { visual, hitbox, x, y, width: w }
+    towerBlocks.push(block)
+    return block
 }
 
-function restoreFullSize()
-{
+function restoreFullSize() {
     const full = catWidth * spriteScale
 
-    if(lastBlock)
-    {
+    if (lastBlock) {
         const middle = lastBlock.x + lastBlock.width / 2
         const x = Math.min(Math.max(middle - full / 2, 0), width() - full)
         const y = lastBlock.y
         lastBlock.visual.squashTween?.cancel()
         destroy(lastBlock.visual)
         destroy(lastBlock.hitbox)
+        towerBlocks = towerBlocks.filter((b) => b !== lastBlock)
         lastBlock = makeBlock(x, y, full)
         squash(lastBlock.visual, full)
-        earlierBlock = { x, width: full}
+        earlierBlock = { x, width: full }
     }
-visualWidth = full
-buildCat(cat, full)
+    visualWidth = full
+    buildCat(cat, full)
 }
 
 function placeBlock() {
@@ -197,7 +195,7 @@ function placeBlock() {
             width = overlap
         }
     }
-    lastBlock = makeBlock(x - offset, y, width, visualWidth, offset)
+    lastBlock = makeBlock(x, y, width, visualWidth, offset)
     squash(lastBlock.visual, width)
     earlierBlock = { x, width: width }
     visualWidth = width
@@ -213,6 +211,7 @@ function placeBlock() {
 let cat
 
 scene("game", () => {
+    towerBlocks = []
     health = maxHealth
     canCucumberFall = false
     runTime = 0
@@ -242,12 +241,46 @@ scene("game", () => {
 
         }
     }
+    function crumble(obj, delay) {
+        wait(delay, () => {
+            let vx = rand(-40, 40)
+            let vy = rand(-60, -20)       
+            const spin = rand(-120, 120)
+
+            obj.use(k.rotate(0))
+            obj.onUpdate(() => {
+                vy += 600 * dt()          
+                obj.pos.x += vx * dt()
+                obj.pos.y += vy * dt()
+                obj.angle += spin * dt()
+            })
+        })
+    }
+
+    function crumbleTower() {
+        const count = towerBlocks.length
+
+        towerBlocks.forEach((block, i) => {
+            destroy(block.hitbox)
+            block.visual.squashTween?.cancel()
+            crumble(block.visual, (count - 1 - i) * 0.04)
+        })
+
+        cat.squashTween?.cancel()
+        crumble(cat, 0)
+        towerBlocks = []
+    }
 
     function dealDamage(ammount = 1) {
         if (!isGameRunning) return
         health = Math.max(0, health - ammount)
         drawHealth()
-        if (health === 0) endCard('Game Over', `The tower was demolished\nyou stacked cats all the\nway to ${((level - 1) * 0.25).toFixed(2)} meters`)
+        if (health === 0) 
+        {
+            isGameRunning = false
+            crumbleTower()
+            wait(1.5, () =>endCard('Game Over', `The tower was demolished\nyou stacked cats all the\nway to ${((level - 1) * 0.25).toFixed(2)} meters`))
+        }
     }
 
     drawHealth()
@@ -268,13 +301,11 @@ scene("game", () => {
     cat = add([pos(24, height() - 24), scale(spriteScale), anchor('topleft')])
     buildCat(cat, visualWidth)
 
-    // We will be using metric in this game!
-    //the cat will be 0.25m
+
     const pixelsPerMeter = blockHeight * 4
     const fleeDist = 0.5
     const fleeDistances = [3, 5, 10]
     let fleeIndex = 0
-    //where the treat resides
     let treatY = height() - fleeDistances[0] * pixelsPerMeter
 
     const treat = add([
@@ -282,17 +313,15 @@ scene("game", () => {
         color('#ff0000'),
         anchor('center'),
         pos(width() / 2, treatY),
-rotate(0)
+        rotate(0)
     ])
 
-treat.onUpdate(() => {
-    treat.angle += 120 * dt()
-})
-    // says how far from the treat you are, bc right now it's a guessing game, and it's not good
+    treat.onUpdate(() => {
+        treat.angle += 120 * dt()
+    })
     const distText = add([
-        text("", { size: 10 }),
+        text("", { size: 10, font:'tiny5' }),
         pos(6, 6),
-        //makes it not move, theres already stuff that uses fixed, but I didnt do anything with it
         fixed(),
         layer('ui')
     ])
@@ -304,6 +333,70 @@ treat.onUpdate(() => {
 
     let isFleeing = false
 
+    let timeAttack = false
+    const blockTime = 6          
+    let blockTimer = blockTime
+
+    const timerText = add([
+        text("", { size: 16, font: 'tiny5' }),
+        pos(width() - 6, 6),
+        anchor('topright'),
+        fixed(),
+        layer('ui'),
+    ])
+    
+function addBackdrop(label, anchorName = 'topleft', pad = 3) {
+    const side = anchorName === 'topright' ? 1 : -1
+    const panel = add([
+        k.rect(1, 1, { radius: 3 }),
+        color('#411e70'),
+        opacity(0.7),
+        anchor(anchorName),
+        pos(label.pos.x + side * pad, label.pos.y - pad),
+        fixed(),
+        layer('ui'),
+        z(-1),        
+    ])       
+
+    panel.onUpdate(() => {
+        panel.hidden = label.text === ""  
+        panel.width = label.width + pad * 2
+        panel.height = label.height + pad * 2
+    })
+    return panel
+}
+
+addBackdrop(distText)
+addBackdrop(timerText, 'topright')
+    function announce(label, textColor = '#139138') {
+        warningActive = true
+
+        const bubble = add([
+            sprite('cucumberBubble'),
+            fixed(),
+            scale(1.5),
+            anchor('center'),
+            pos(width() / 2, height() / 2),
+        ])
+        bubble.add([
+            text(label, { size: 10, width: 65, font: 'tiny5', textAlign: 'center' }),
+            pos(0, 0),
+            anchor('center'),
+            color(textColor),
+        ])
+
+        wait(2, () => {
+            destroy(bubble)
+            warningActive = false
+            blockTimer = blockTime   
+        })
+    }
+
+    const announcements = [
+        ['DILL SHOWER!', '#139138'],
+        ['TIME ATTACK!', '#c0392b'],
+    ]
+
     function flee(meters) {
         canCucumberFall = true
         isFleeing = true
@@ -311,36 +404,12 @@ treat.onUpdate(() => {
         tween(treat.pos.y, treatY, 1, (y) => treat.pos.y = y, easings.easeOutBack).onEnd(() => wait(0.6, () => {
             isFleeing = false
             restoreFullSize()
-            if (!eventCalled) {
-                warningActive = true
-                const cucumberEventAnnouncement = add([
-                    sprite('cucumberBubble'),
-                    fixed(),
-                    scale(1.5),
-                    anchor('center'),
-                    pos(width() / 2, height() / 2),
-                ])
-                
-                const cucumberText = cucumberEventAnnouncement.add([
-                    text('DILL SHOWER!', {
-                        size: 14,
-                        width: 65,
-                        textAlign: 'center'
-                    }),
-                    pos(0, 0),
-                    anchor('center'),
-                    color('#139138')
-                ])
 
-                eventCalled = true
-                wait(2, () => {
-                    destroy(cucumberEventAnnouncement)
-                    destroy(cucumberText)
-                    warningActive = false
-                })
-            }
+            
+            const note = announcements[fleeIndex - 1]
+            if (note) announce(note[0], note[1])
+            if (fleeIndex === 2) timeAttack = true
         }))
-
     }
 
     function checkTreat() {
@@ -356,27 +425,42 @@ treat.onUpdate(() => {
     onUpdate(() => {
         distText.text = `Distance: ${metersTo(treat.pos.y).toFixed(2)}m`
     })
+    
+    const cucumberStages = {
+        1: { chance: 10, interval: 10, speed: 100 }, 
+        2: { chance: 25, interval: 10, speed: 100 }, 
+        3: { chance: 25, interval: 5, speed: 160 },
+    }
+    const cucumberClearDist = 0.25   
+
     let cucumberTimer = 0
     onUpdate(() => {
         if (!canCucumberFall) return
+
+        if (metersTo(treat.pos.y) <= cucumberClearDist) {
+            get("cucumber").forEach((c) => destroy(c))
+            return
+        }
+
+        const stage = cucumberStages[Math.min(fleeIndex, 3)]
+
         cucumberTimer += dt()
         runTime += dt()
 
         if (cucumberTimer >= 1) {
             cucumberTimer -= 1
             chanceOfCucumber = rand(100)
-
         }
 
-        if (chanceOfCucumber < 10 && runTime >= 10) {
-            makeCucumberFall()
-            console.log('test')
+        if (chanceOfCucumber < stage.chance && runTime >= stage.interval) {
+            makeCucumberFall(stage.speed)
             runTime = 0
         }
     })
+
     let eventCalled = false
 
-    function makeCucumberFall() {
+    function makeCucumberFall(speed = 100) {
         cucumberEvent = true
 
         const spawn = vec2(rand(width()), getCamPos().y - height() / 2 - 30)
@@ -394,9 +478,11 @@ treat.onUpdate(() => {
             area(),
             anchor('center')
         ])
-        cucumber.use(k.move(direction, 100))
-
+        cucumber.use(k.move(direction, speed))
+        let hit = false
         cucumber.onCollide("tower", (tower) => {
+            if (hit) return
+            hit = true
             dealDamage(1)
             destroy(cucumber)
         })
@@ -444,18 +530,44 @@ treat.onUpdate(() => {
         cardButton("Main Menu", 45, () => go('menu'))
     }
 
-    onKeyPress("space", () => {
+    function tryPlace() {
         if (!isGameRunning || isFleeing || warningActive) return
         if (placeBlock()) checkTreat()
         else endCard('Game Over', `The cat got too small =(\nyou stacked cats all the\nway to ${((level - 1) * 0.25).toFixed(2)} meters`)
 
         if (cat.pos.y + 12 < height() / 2) gameBackground.pos.y = gameBackground.pos.y + 12
+    }
 
+    onKeyPress("space", tryPlace)
+
+    onUpdate(() => {
+        if (!timeAttack) return
+
+        if (metersTo(treat.pos.y) <= cucumberClearDist) {
+            timeAttack = false
+            timerText.text = ""
+            return
+        }
+
+        timerText.text = Math.max(0, blockTimer).toFixed(1)
+        if (!isGameRunning || isFleeing || warningActive) return
+        blockTimer -= dt()
+        if (blockTimer <= 0) tryPlace()
     })
+
+    const speedRampDist = 4  
+
+    function speedMultiplier() {
+        if (fleeIndex < fleeDistances.length) return 1 
+
+        const d = metersTo(treat.pos.y)
+        const t = (speedRampDist - d) / (speedRampDist - cucumberClearDist)
+        return 1 + Math.min(Math.max(t, 0), 1)          
+    }
 
     onUpdate(() => {
         if (!isGameRunning || isFleeing) return
-        cat.pos.x += speed * movementDirection * dt()
+        cat.pos.x += speed * speedMultiplier() * movementDirection * dt()
 
         if (cat.pos.x + visualWidth >= width()) {
             cat.pos.x = width() - visualWidth
@@ -471,7 +583,7 @@ treat.onUpdate(() => {
 
 scene("menu", () => {
 
-    
+
     var outlineColor = Color.fromHex('#ffffff')
     var buttonColor = '#b16fdd'
 
@@ -489,7 +601,7 @@ scene("menu", () => {
         color(buttonColor),
         pos(),
         area(),
-        
+
     ])
 
     playButton.pos = center()
@@ -548,7 +660,7 @@ scene("menu", () => {
 const cutsceneText = [
     ["When granny goes to sleep...", 'cutscene1'],
     ["The little cats unite to get the treat...", 'cutscene2'],
-    ["'Lets make a tower to get to the treat!'", 'cutscene2'],
+    ["'Lets make a tower to get to the treat!'", 'cutscene3'],
 ]
 
 function startWriting(dialog, txt) {
